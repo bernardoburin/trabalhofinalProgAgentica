@@ -28,6 +28,10 @@ type Mensagem struct {
 	Chamadas  []Chamada `json:"chamadas,omitempty"`   // assistente pedindo ferramentas
 	ChamadaID string    `json:"chamada_id,omitempty"` // resposta de ferramenta
 	Nome      string    `json:"nome,omitempty"`       // nome da ferramenta respondida
+	// Bruto guarda a resposta do assistente exatamente como o provedor mandou.
+	// A Anthropic exige que os blocos de raciocínio (thinking) voltem intactos
+	// junto com os resultados das ferramentas; o Ollama ignora este campo.
+	Bruto json.RawMessage `json:"-"`
 }
 
 type Ferramenta struct {
@@ -45,6 +49,7 @@ type Resposta struct {
 	Texto    string
 	Chamadas []Chamada
 	Uso      Uso
+	Bruto    json.RawMessage // conteúdo original da resposta (ver Mensagem.Bruto)
 }
 
 // Provedor é um modelo que conversa e pode pedir ferramentas.

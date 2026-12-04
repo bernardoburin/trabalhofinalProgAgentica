@@ -48,6 +48,52 @@ func TestAnthropicMontaPedidoELeChamada(t *testing.T) {
 	}
 }
 
+// O bloco thinking (com assinatura e texto vazio) tem que voltar intacto na
+// mensagem do assistente que pediu a ferramenta; senão a API recusa o pedido.
+func TestAnthropicReenviaThinking(t *testing.T) {
+	var pedidos []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		pedidos = append(pedidos, string(b))
+		if len(pedidos) == 1 {
+			io.WriteString(w, `{"content":[{"type":"thinking","thinking":"","signature":"sig123"},{"type":"tool_use","id":"tu1","name":"consultar_saldo","input":{}}],"stop_reason":"tool_use","usage":{"input_tokens":1,"output_tokens":1}}`)
+			return
+		}
+		io.WriteString(w, `{"content":[{"type":"thinking","thinking":"","signature":"sig456"},{"type":"text","text":"pronto"}],"stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}`)
+	}))
+	defer srv.Close()
+	a := &Anthropic{Chave: "k", NomeModelo: "m", URL: srv.URL}
+	hist := []Mensagem{{Papel: PapelUsuario, Texto: "oi"}}
+	r1, err := a.Conversar(context.Background(), "", hist, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hist = append(hist,
+		Mensagem{Papel: PapelAssistente, Texto: r1.Texto, Chamadas: r1.Chamadas, Bruto: r1.Bruto},
+		Mensagem{Papel: PapelFerramenta, ChamadaID: "tu1", Texto: "saldo"})
+	r2, err := a.Conversar(context.Background(), "", hist, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r2.Texto != "pronto" {
+		t.Errorf("texto: %q (o bloco thinking não deve aparecer no texto)", r2.Texto)
+	}
+	if !strings.Contains(pedidos[1], `{"type":"thinking","thinking":"","signature":"sig123"}`) {
+		t.Errorf("thinking não voltou intacto: %s", pedidos[1])
+	}
+}
+
+func TestAnthropicCortadoPeloMaxTokens(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"content":[{"type":"thinking","thinking":"","signature":"s"}],"stop_reason":"max_tokens","usage":{"input_tokens":1,"output_tokens":16000}}`)
+	}))
+	defer srv.Close()
+	_, err := (&Anthropic{Chave: "k", NomeModelo: "m", URL: srv.URL}).Conversar(context.Background(), "", []Mensagem{{Papel: PapelUsuario, Texto: "oi"}}, nil)
+	if err == nil || !strings.Contains(err.Error(), "max_tokens") {
+		t.Errorf("erro: %v", err)
+	}
+}
+
 func TestAnthropicErroHTTP(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(401)

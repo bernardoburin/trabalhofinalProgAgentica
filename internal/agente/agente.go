@@ -75,7 +75,7 @@ func (ag *Agente) Perguntar(ctx context.Context, aluno *regras.Aluno, pergunta s
 			res.Duracao = time.Since(ini)
 			return res, nil
 		}
-		hist = append(hist, llm.Mensagem{Papel: llm.PapelAssistente, Texto: r.Texto, Chamadas: r.Chamadas})
+		hist = append(hist, llm.Mensagem{Papel: llm.PapelAssistente, Texto: r.Texto, Chamadas: r.Chamadas, Bruto: r.Bruto})
 		for _, c := range r.Chamadas {
 			saida := ag.executar(aluno, c)
 			res.Passos = append(res.Passos, Passo{Ferramenta: c.Nome, Argumentos: c.Argumentos, Resultado: saida})
