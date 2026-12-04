@@ -7,7 +7,8 @@ services:
       POSTGRES_USER: horas_admin
       POSTGRES_PASSWORD: admin_local   # só para desenvolvimento local
     ports:
-      - "5432:5432"
+      # Porta do Mac; mude com HORAS_PORTA no .env se a 5432 já estiver ocupada.
+      - "${HORAS_PORTA:-5432}:5432"
     volumes:
       - ./db:/docker-entrypoint-initdb.d:ro
       - dados_horas:/var/lib/postgresql/data
