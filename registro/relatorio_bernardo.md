@@ -1,4 +1,4 @@
-# Registro: 03/12/2026
+# Relatório de Bernardo: registro de 03/12/2026
 
 Harness: Claude Code (app desktop), modelo Claude Opus 5.5, pela assinatura (sem `ANTHROPIC_API_KEY` exportada).
 Gasto com modelo hoje: R$ 0 (só Ollama local).
